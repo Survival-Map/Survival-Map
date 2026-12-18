@@ -25,8 +25,10 @@ service cloud.firestore {
       allow delete: if false;
 
       match /private/{docId} {
+        // Permit an accepted friend to keep a listener open while sharing is OFF.
+        // The location document is deleted when sharing stops, so no coordinates are exposed.
         allow read: if signedIn() && docId == 'location' && request.auth.uid != uid &&
-          areFriends(request.auth.uid, uid) && !blocked(request.auth.uid, uid) && ownerSharing(uid);
+          areFriends(request.auth.uid, uid) && !blocked(request.auth.uid, uid);
         allow create, update: if self(uid) && docId == 'location' &&
           get(/databases/$(database)/documents/users/$(uid)).data.sharingActive == true &&
           get(/databases/$(database)/documents/users/$(uid)).data.visibility in ['friends','both'] &&

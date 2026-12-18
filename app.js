@@ -4,12 +4,13 @@ import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, collection, query, 
 
 /* 1) Replace this object with your Firebase web app config. Never put service-account keys here. */
 const firebaseConfig = {
-  apiKey: "YOUR_FIREBASE_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_FIREBASE_APP_ID"
+  apiKey: "AIzaSyBvRQUtAv7JJxKTuj_p293oHwusZpn13Gw",
+  authDomain: "survival-map-ae30a.firebaseapp.com",
+  projectId: "survival-map-ae30a",
+  storageBucket: "survival-map-ae30a.firebasestorage.app",
+  messagingSenderId: "656267787286",
+  appId: "1:656267787286:web:16c2a1db995ced172a8937",
+  measurementId: "G-2YYHFYF5NN"
 };
 const configReady = !Object.values(firebaseConfig).some(v => String(v).startsWith("YOUR_"));
 const $ = id => document.getElementById(id);
@@ -76,7 +77,7 @@ async function publishLocation(p,accuracy){
    await setDoc(doc(db,'users',user.uid,'private','location'),{lat:p.lat,lon:p.lon,accuracy:Math.round(accuracy||0),updatedAt:serverTimestamp()});
  }else{await deleteDoc(doc(db,'users',user.uid,'private','location')).catch(()=>{});}
  if(mode==='public'||mode==='both'){
-   const rough=roundedPublic(p);
+   const rough=publicGridCell(p);
    await setDoc(doc(db,'publicLocations',user.uid),{uid:user.uid,...rough,username:pref.data()?.username||'',displayName:pref.data()?.displayName||'',updatedAt:serverTimestamp(),expiresAt:Date.now()+10*60*1000});
  }else{await deleteDoc(doc(db,'publicLocations',user.uid)).catch(()=>{});}
  $('sharingBadge').textContent=mode==='off'?'SHARING OFF':`SHARING: ${mode.toUpperCase()}`;
