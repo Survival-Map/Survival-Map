@@ -12,7 +12,7 @@ window.addEventListener('unhandledrejection', e => {
 
 /* 1) Replace this object with your Firebase web app config. Never put service-account keys here. */
 const firebaseConfig = {
-  apiKey: "AIzaSyBvRQUtAv7JJxKTuj_p293oHwusZpn13Gw",
+  apiKey: "AIzaSyBvROuTAv7JJxKTuj_p293oHwusZpn13Gw",
   authDomain: "survival-map-ae30a.firebaseapp.com",
   projectId: "survival-map-ae30a",
   storageBucket: "survival-map-ae30a.firebasestorage.app",
