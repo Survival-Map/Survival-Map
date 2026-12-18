@@ -1,6 +1,14 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, setDoc, getDoc, getDocs, addDoc, collection, query, where, onSnapshot, serverTimestamp, updateDoc, deleteDoc, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+let initializeApp, getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, updateProfile;
+let getFirestore, doc, setDoc, getDoc, getDocs, addDoc, collection, query, where, onSnapshot, serverTimestamp, updateDoc, deleteDoc, limit;
+
+window.addEventListener('error', e => {
+  const panel = $('authMsg');
+  if (panel && !user) panel.textContent = 'App error: ' + (e.message || 'Unknown JavaScript error');
+});
+window.addEventListener('unhandledrejection', e => {
+  const panel = $('authMsg');
+  if (panel && !user) panel.textContent = 'Startup error: ' + (e.reason?.message || String(e.reason || 'Unknown error'));
+});
 
 /* 1) Replace this object with your Firebase web app config. Never put service-account keys here. */
 const firebaseConfig = {
@@ -202,13 +210,28 @@ async function boot(u){
 function authError(e){msg('authMsg',e.message.replace('Firebase:','').trim())}
 if(!configReady){$('authPanel').hidden=false;msg('authMsg','Setup required: add your Firebase web app config in app.js, then enable Email/Password and Google sign-in in Firebase Authentication.');}
 else{
- const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
- $('signup').onclick=async()=>{try{const c=await createUserWithEmailAndPassword(auth,clean($('email').value),$('password').value);await setDoc(doc(db,'users',c.user.uid),{visibility:'off',sharingActive:false,createdAt:serverTimestamp()});}catch(e){authError(e)}};
- $('login').onclick=async()=>{try{await signInWithEmailAndPassword(auth,clean($('email').value),$('password').value)}catch(e){authError(e)}};
- $('google').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){authError(e)}};
- $('logout').onclick=async()=>{if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;await signOut(auth)};
- $('saveProfile').onclick=saveProfile;$('sendRequest').onclick=sendRequest;
- $('startSharing').onclick=()=>setSharing(true).catch(e=>toast(e.message));$('stopSharing').onclick=()=>setSharing(false).catch(e=>toast(e.message));
- $('visibility').onchange=()=>setDoc(doc(db,'users',user.uid),{visibility:$('visibility').value},{merge:true});
- onAuthStateChanged(auth,u=>{if(u)boot(u);else{stopListeners();$('appPanel').hidden=true;$('authPanel').hidden=false;$('authState').textContent='SIGNED OUT'}});
+ (async()=>{
+  try{
+   const firebaseApp=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+   const firebaseAuth=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js");
+   const firebaseStore=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+   ({initializeApp}=firebaseApp);
+   ({getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,updateProfile}=firebaseAuth);
+   ({getFirestore,doc,setDoc,getDoc,getDocs,addDoc,collection,query,where,onSnapshot,serverTimestamp,updateDoc,deleteDoc,limit}=firebaseStore);
+   const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);
+   $('signup').onclick=async()=>{try{const c=await createUserWithEmailAndPassword(auth,clean($('email').value),$('password').value);await setDoc(doc(db,'users',c.user.uid),{visibility:'off',sharingActive:false,createdAt:serverTimestamp()});}catch(e){authError(e)}};
+   $('login').onclick=async()=>{try{await signInWithEmailAndPassword(auth,clean($('email').value),$('password').value)}catch(e){authError(e)}};
+   $('google').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){authError(e)}};
+   $('logout').onclick=async()=>{if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;await signOut(auth)};
+   $('saveProfile').onclick=()=>saveProfile().catch(e=>msg('profileMsg',e.message));
+   $('sendRequest').onclick=()=>sendRequest().catch(e=>msg('friendMsg',e.message));
+   $('startSharing').onclick=()=>setSharing(true).catch(e=>toast(e.message));$('stopSharing').onclick=()=>setSharing(false).catch(e=>toast(e.message));
+   $('visibility').onchange=()=>{if(user)setDoc(doc(db,'users',user.uid),{visibility:$('visibility').value},{merge:true}).catch(e=>msg('privacyMsg',e.message));};
+   onAuthStateChanged(auth,u=>{if(u)boot(u).catch(e=>{msg('authMsg','App setup failed: '+e.message);$('appPanel').hidden=false;});else{stopListeners();$('appPanel').hidden=true;$('authPanel').hidden=false;$('authState').textContent='SIGNED OUT'}});
+  }catch(e){
+   console.error('Firebase startup failed:',e);
+   $('authPanel').hidden=false;
+   msg('authMsg','Could not connect to Firebase. Check your internet connection, then reload. Details: '+(e.message||e));
+  }
+ })();
 }
