@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><title>Survival Map V2</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header><div class="brand">SURVIVAL <b>MAP</b><small>V2.0 · LIVE MAP</small></div><div id="authState" class="pill">SIGNED OUT</div></header>
+<main>
+<section id="authPanel" class="panel auth">
+ <h1>Welcome to Survival Map</h1><p class="muted">Sign in to share your location only with people and audiences you choose.</p>
+ <label>Email<input id="email" type="email" autocomplete="email" placeholder="you@example.com"></label>
+ <label>Password<input id="password" type="password" autocomplete="current-password" placeholder="At least 6 characters"></label>
+ <div class="buttons"><button id="signup" class="primary">Create account</button><button id="login">Sign in</button></div>
+ <button id="google" class="wide">Continue with Google</button><p id="authMsg" class="notice" aria-live="polite"></p>
+</section>
+<section id="appPanel" hidden>
+ <div class="mapbar"><span id="sharingBadge" class="pill">SHARING OFF</span><div class="inline" style="margin:0"><select id="mapLayer"><option value="both">Hybrid</option><option value="sat">Satellite</option><option value="street">Street</option></select><button id="centerBtn">Center</button></div></div>
+ <div id="map"></div>
+ <div class="stats">
+  <div class="stat"><small>SPEED</small><strong id="speed">--</strong><small>km/h</small></div>
+  <div class="stat"><small>HEADING</small><strong id="heading">--</strong><small>degrees</small></div>
+  <div class="stat"><small>ALTITUDE</small><strong id="altitude">--</strong><small>meters</small></div>
+  <div class="stat"><small>TRAIL</small><strong id="distance">0</strong><small>km</small></div>
+ </div>
+ <nav class="tabs">
+  <button class="tab active" data-tab="people">People</button><button class="tab" data-tab="privacy">Privacy</button><button class="tab" data-tab="profile">Profile</button>
+ </nav>
+ <section id="tab-people" class="panel tabcontent">
+  <h2>Friends & requests</h2>
+  <div class="inline"><input id="friendUsername" placeholder="Add by exact username"><button id="sendRequest" class="primary">Add</button></div>
+  <p id="friendMsg" class="muted"></p><h3>Incoming requests</h3><div id="requests" class="list"></div>
+  <h3>Friends</h3><div id="friends" class="list"></div>
+  <h3>Public opt-in nearby</h3><div id="publicPeople" class="list"></div>
+ </section>
+ <section id="tab-privacy" class="panel tabcontent" hidden>
+  <h2>Location privacy</h2>
+  <p class="notice">Public sharing shows an intentionally approximate area, not your exact GPS point. Exact location is available only to accepted friends when you enable Friends sharing. Sharing starts only after you press Start sharing.</p>
+  <label>Who can see your location
+   <select id="visibility"><option value="off">Off — nobody</option><option value="friends">Accepted friends — precise location</option><option value="public">Public — approximate area only</option><option value="both">Both — friends precise, public approximate</option></select>
+  </label>
+  <div class="buttons"><button id="startSharing" class="primary">Start sharing</button><button id="stopSharing" class="danger">Stop sharing now</button></div>
+  <p id="privacyMsg" class="muted">Location sharing is off.</p>
+  <h3>Blocked users</h3><div id="blocked" class="list"></div>
+  <h3>Movement trail</h3><div class="buttons"><button id="pauseTrail">Pause trail</button><button id="exportTrail">Export GPX</button><button id="clearTrail" class="danger">Clear trail</button></div>
+  <p class="muted">Trail is stored locally on this device. It is not uploaded.</p>
+ </section>
+ <section id="tab-profile" class="panel tabcontent" hidden>
+  <h2>Your profile</h2><label>Username<input id="username" maxlength="20" placeholder="unique_username"></label>
+  <label>Display name<input id="displayName" maxlength="40" placeholder="Your display name"></label>
+  <div class="buttons"><button id="saveProfile" class="primary">Save profile</button><button id="logout">Sign out</button></div>
+  <p id="profileMsg" class="muted"></p>
+  <p class="notice">Never share your home, school, or daily routine publicly. Use Stop sharing whenever you do not need location sharing.</p>
+ </section>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body></html>
