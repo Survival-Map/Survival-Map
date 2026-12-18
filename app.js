@@ -42,19 +42,30 @@ function initMap(){
  try{trail=JSON.parse(localStorage.getItem(localTrailKey())||'[]')}catch{trail=[]}
  trailLayer.setLatLngs(trail.map(p=>[p.lat,p.lon]));
 }
+function personIcon(label,kind='friend',bearing=null){
+ const arrow=bearing===null?'':`<span class="direction-arrow" style="transform:translateX(-50%) rotate(${bearing}deg)">➤</span>`;
+ return L.divIcon({className:'person-div-icon',html:`<div class="map-person ${kind}">${arrow}<span class="marker-label">${safeText(label)}</span><span class="marker-dot"></span></div>`,iconSize:[1,1],iconAnchor:[0,0]});
+}
 function drawPeople(){
  if(!map)return;
  if(window.peopleMarkers)window.peopleMarkers.forEach(m=>map.removeLayer(m));
  window.peopleMarkers=[];
- const icon=(cls)=>L.divIcon({className:'',html:`<div class="${cls}"></div>`,iconSize:[24,24],iconAnchor:[12,12]});
  friendDocs.forEach(f=>{
-   if(!f.location||blockedIds.has(f.uid))return;
-   const m=L.marker([f.location.lat,f.location.lon],{icon:icon('other-marker')}).addTo(map).bindPopup(`${safeText(f.displayName||f.username||'Friend')} · Friend`);
+   if(!f.location||blockedIds.has(f.uid)||!Number.isFinite(f.location.lat)||!Number.isFinite(f.location.lon))return;
+   const name=f.displayName||f.username||'Friend';
+   const m=L.marker([f.location.lat,f.location.lon],{icon:personIcon(name,'friend',Number.isFinite(f.location.heading)?f.location.heading:null)}).addTo(map)
+     .bindPopup(`<b>${safeText(name)}</b><br>Accepted friend · Precise location`);
    window.peopleMarkers.push(m);
  });
  publicDocs.forEach(p=>{
    if(blockedIds.has(p.uid)||friendDocs.some(f=>f.uid===p.uid))return;
-   const m=L.circle([p.lat,p.lon],{radius:450,color:'#8ac7ff',fillOpacity:.13,weight:1}).addTo(map).bindPopup(`${safeText(p.displayName||p.username||'Public user')} · Approximate public area`);
+   // Public records intentionally store coarse grid-cell indexes, not raw GPS coordinates.
+   const lat=Number.isFinite(p.lat)?p.lat:(Number.isFinite(p.latCell)?p.latCell/100-90+0.005:NaN);
+   const lon=Number.isFinite(p.lon)?p.lon:(Number.isFinite(p.lonCell)?p.lonCell/100-180+0.005:NaN);
+   if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+   const name=p.displayName||p.username||'Public user';
+   const m=L.marker([lat,lon],{icon:personIcon(name,'public')}).addTo(map)
+     .bindPopup(`<b>${safeText(name)}</b><br>Approximate public area (not exact)`);
    window.peopleMarkers.push(m);
  });
 }
@@ -66,8 +77,11 @@ async function startGPS(){
  gpsWatch=navigator.geolocation.watchPosition(async pos=>{
    const c=pos.coords,p={lat:c.latitude,lon:c.longitude,t:Date.now()};
    last=p;
-   if(!meMarker)meMarker=L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:'<div class="you-marker"></div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(map).bindPopup('You');
-   else meMarker.setLatLng([p.lat,p.lon]);
+   heading=Number.isFinite(c.heading)&&c.heading>=0?c.heading:null;
+   $('heading').textContent=heading===null?'--':Math.round(heading);
+   if(!meMarker)meMarker=L.marker([p.lat,p.lon],{icon:personIcon('YOU','you',heading)}).addTo(map).bindPopup('<b>You</b><br>Your device location (visible only on this device unless sharing is enabled)');
+   else {meMarker.setLatLng([p.lat,p.lon]);meMarker.setIcon(personIcon('YOU','you',heading));}
+   if(!window.hasCenteredOnFirstFix){map.setView([p.lat,p.lon],16);window.hasCenteredOnFirstFix=true;}
    $('speed').textContent=Number.isFinite(c.speed)?(c.speed*3.6).toFixed(1):'--';
    $('altitude').textContent=Number.isFinite(c.altitude)?Math.round(c.altitude):'--';
    if(!trailPaused){const prev=trail[trail.length-1];if(!prev||Date.now()-prev.t>3000){trail.push(p);if(trail.length>2500)trail=trail.slice(-2500);localStorage.setItem(localTrailKey(),JSON.stringify(trail));renderTrail()}}
@@ -188,7 +202,7 @@ function setupTrail(){
  $('pauseTrail').onclick=()=>{trailPaused=!trailPaused;$('pauseTrail').textContent=trailPaused?'Resume trail':'Pause trail'};
  $('clearTrail').onclick=()=>{if(confirm('Delete your locally saved trail?')){trail=[];localStorage.removeItem(localTrailKey());renderTrail();}};
  $('exportTrail').onclick=()=>{const pts=trail.map(p=>`<trkpt lat="${p.lat}" lon="${p.lon}"><time>${new Date(p.t).toISOString()}</time></trkpt>`).join('');const xml=`<?xml version="1.0"?><gpx version="1.1" creator="Survival Map"><trk><name>Survival Map trail</name><trkseg>${pts}</trkseg></trk></gpx>`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([xml],{type:'application/gpx+xml'}));a.download='survival-map-trail.gpx';a.click();URL.revokeObjectURL(a.href)};
- $('centerBtn').onclick=()=>{if(last)map.setView([last.lat,last.lon],17)};
+ $('centerBtn').onclick=async()=>{if(last){map.setView([last.lat,last.lon],17);return;}toast('Getting your location…');await startGPS();};
 }
 function subscribePublic(){
  const unsub=onSnapshot(query(collection(db,'publicProfiles'),limit(100)),async snap=>{
